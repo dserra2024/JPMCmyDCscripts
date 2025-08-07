@@ -83,10 +83,15 @@ if __name__ == "__main__":
     try:
         disable_timestamp_prompt(mrv467)
         disable_timestamp_prompt(att210)
+
+        print('Traffic flow:')
+        print('Ingress on MRV467 and MRV468 Po541')
+        print('Egress on MRV472 Po2')
+        print('Ingress on OK261 Po1')
+
         # Establish SSH connection
         with netmiko.ConnectHandler(**mrv467) as mrv467_SSH:
-            #print("Successfully connected to mrv467")
-
+            
             # Send a command and print the output
             print("Host---Po543(MRV467)e53/1----Et1/1(LD534)\n\n")
             output = mrv467_SSH.send_command("sh lldp neighbors e53/1")
@@ -105,22 +110,16 @@ if __name__ == "__main__":
 
 
         with netmiko.ConnectHandler(**att210) as att210_SSH:
-            pingCMD = 'bash ping ' + ok261_Po_47_ip + ' -c 10 -Q 0xB8'
+            pingCMD = 'bash ping ' + ok261_Po_47_ip + ' -c 10 -Q 0x80'
             print('Pinging',ok261_Po_47_ip,'with command \"', pingCMD, '\"\n')
+            print('TOS 80 = 10000000 = DSCP 32 = cs4')
             output = att210_SSH.send_command(pingCMD ,expect_string=r"#", read_timeout=40)
             print(output+"\n\n")
 
         print("HERE IS THE POST tcpdump_output!!!==",tcpdump_output)
 
-        #THINGS TO GO BACK AND FIX.
-        #1.) GO BACK AND DYNAMICALLY DETERMINE THE IP ADDRESS FOR MRV472 PO2.47 INTERFACE
-        #2.) DYNAMICALLY OBTAIN THE INTERFACE TCPDUMP WILL USE ON ATT210.  DO THIS BY USING THE API TO GRAB THE NEXT HOP
-        #      FOR SHOW IP ROUTE {IP ON MRV472 PO2.47 WHICH IS 110.10.47.2 TODAY).
+    #NOW WORK ON THIS - mrv472.17:45:56#sh int eth1-2 counters queue detai | grep UC4 | nz
 
-        #!!!COME BACK TO THIS ONE.  I DON'T SEE A SWITCH THAT WE CAN USE TO PING THROUGH THE FABRIC.  UNFORTUNATLEY
-        # SWITCH LD534 IS CONNECTED TO EVERY SINGLE SWITCH IN THE FABRIC SO I CAN'T USE THIS TO SOURCE PINGS FROM.
-        # WHEN I SOLVE THIS, DO THE FOLLOWING:
-        # LOG INTO MRV467 AND GRAB THE LOOP0 IP, THEN FROM ld534 PING THAT LOOP IP USING ping {mrv467-Lo0} -c 10 -Q 0xB8
 
     except Exception as e:
         print("An error occurred: ",e)
